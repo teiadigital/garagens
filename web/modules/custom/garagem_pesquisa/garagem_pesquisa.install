@@ -47,3 +47,19 @@ function garagem_pesquisa_update_10001() {
   }
   return t('SEO settings updated. Rebuild node access, clear caches and regenerate the sitemap before validating anonymous URLs.');
 }
+
+/**
+ * Complete technical SEO settings for existing installations.
+ */
+function garagem_pesquisa_update_10002() {
+  // Reapply the targeted permission update even if 10001 ran before deployment.
+  garagem_pesquisa_update_10001();
+  if (\Drupal::moduleHandler()->moduleExists('redirect')) {
+    \Drupal::configFactory()->getEditable('redirect.settings')
+      ->set('route_normalizer_enabled', TRUE)
+      ->set('default_status_code', 301)
+      ->set('access_check', TRUE)
+      ->save();
+  }
+  return t('Public summaries enabled. Rebuild node access and caches, regenerate the sitemap, then validate published details in Search Console.');
+}

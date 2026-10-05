@@ -269,11 +269,12 @@ function armazens_theme_form_views_exposed_form_alter(&$form, \Drupal\Core\Form\
 function armazens_theme_preprocess_node(&$variables){
 
   if($variables['node']->getType() == "armazem") {
-    if(\Drupal::currentUser()->isAnonymous() && !in_array($variables['view_mode'], ['teaser', 'map_popup'])) {
-
-      throw new \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException();
-      exit(0);
-    }
+    // Entity access has already been checked by Drupal. Published details have
+    // a public summary; never turn a successful anonymous view into a 403.
+    $variables['public_summary'] = \Drupal::currentUser()->isAnonymous();
+    $variables['#cache']['contexts'][] = 'user';
+    $address = $variables['node']->get('field_localidade')->first();
+    $variables['public_locality'] = $address ? (string) $address->locality : '';
 
     $uid = \Drupal::currentUser()->id();
     $author_id = $variables['node']->getOwner()->id();

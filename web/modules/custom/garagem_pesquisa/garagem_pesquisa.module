@@ -46,7 +46,7 @@ function garagem_pesquisa_metatags_alter(array &$metatags, array &$context) {
   $route = \Drupal::routeMatch();
   $front = \Drupal::service('path.matcher')->isFrontPage();
   $listing = $route->getRouteName() === 'garagem_pesquisa.list';
-  $node = $context['entity'] ?? NULL;
+  $node = $context['entity'] ?? $route->getParameter('node');
   $detail = $route->getRouteName() === 'entity.node.canonical'
     && $node instanceof \Drupal\node\NodeInterface && $node->bundle() === 'armazem';
 
@@ -55,6 +55,22 @@ function garagem_pesquisa_metatags_alter(array &$metatags, array &$context) {
       ? \Drupal\Core\Url::fromRoute('garagem_pesquisa.list') : $node->toUrl());
     $metatags['canonical_url'] = 'https://garagens.pt' . $url->setAbsolute(FALSE)->toString();
     unset($metatags['shortlink']);
+  }
+  if ($node instanceof \Drupal\node\NodeInterface && !$front) {
+    $path = $node->toUrl('canonical', ['language' => $node->language(), 'query' => []])->setAbsolute(FALSE)->toString();
+    $metatags['canonical_url'] = 'https://garagens.pt' . $path;
+    unset($metatags['shortlink']);
+    if (!$node->isPublished() || preg_match('~/node/\d+$~', $path)) {
+      $metatags['robots'] = 'noindex, follow';
+    }
+  }
+  if (_garagem_pesquisa_functional_route((string) $route->getRouteName())) {
+    $metatags['robots'] = 'noindex, follow';
+    foreach (array_keys($metatags) as $key) {
+      if (str_starts_with($key, 'hreflang_')) {
+        unset($metatags[$key]);
+      }
+    }
   }
   if ($front) {
     $metatags['title'] = (string) t('Garagens para Alugar em Portugal | Garagens.pt');
@@ -82,6 +98,116 @@ function garagem_pesquisa_metatags_alter(array &$metatags, array &$context) {
   foreach (['canonical_url', 'og_url', 'og_image', 'twitter_cards_image'] as $key) {
     if (!empty($metatags[$key])) {
       $metatags[$key] = preg_replace('~^https?://(?:www\.)?garagens\.pt(?=/|$)~i', 'https://garagens.pt', $metatags[$key]);
+    }
+  }
+}
+
+/**
+ * Functional routes must not be indexed, regardless of their translated alias.
+ */
+function _garagem_pesquisa_functional_route(string $route): bool {
+  return str_starts_with($route, 'user.')
+    || str_starts_with($route, 'entity.user.')
+    || str_starts_with($route, 'garagem_reservas.')
+    || str_starts_with($route, 'management_armazens.')
+    || str_starts_with($route, 'entity.node.edit')
+    || str_starts_with($route, 'entity.node.delete');
+}
+
+/**
+ * Implements hook_node_view().
+ */
+function garagem_pesquisa_node_view(array &$build, \Drupal\Core\Entity\EntityInterface $node, $display, $view_mode) {
+  if ($node->bundle() === 'armazem') {
+    // The detail template distinguishes anonymous visitors, owners and managers.
+    // Declare this before rendering, so a private view cannot be reused publicly.
+    $build['#cache']['contexts'][] = 'user';
+  }
+}
+
+/**
+ * Check sitemap/hreflang targets against local routes and anonymous access.
+ */
+function _garagem_pesquisa_indexable_url(string $url, ?string $langcode = NULL): bool {
+  $parts = parse_url($url);
+  if (!$parts || !empty($parts['query']) || !empty($parts['fragment'])
+    || (!empty($parts['host']) && strtolower($parts['host']) !== 'garagens.pt')
+    || (!empty($parts['scheme']) && $parts['scheme'] !== 'https')) {
+    return FALSE;
+  }
+  $path = $parts['path'] ?? '/';
+  if (preg_match('~/node/\d+(?:/|$)~', $path)) {
+    return FALSE;
+  }
+  $target = \Drupal::service('path.validator')->getUrlIfValidWithoutAccessCheck($path);
+  if (!$target || !$target->isRouted() || _garagem_pesquisa_functional_route($target->getRouteName())) {
+    return FALSE;
+  }
+  $anonymous = new \Drupal\Core\Session\AnonymousUserSession();
+  if ($target->getRouteName() === 'entity.node.canonical') {
+    $node = \Drupal::entityTypeManager()->getStorage('node')->load($target->getRouteParameters()['node']);
+    if (!$node || ($langcode && !$node->hasTranslation($langcode))) {
+      return FALSE;
+    }
+    $node = $langcode ? $node->getTranslation($langcode) : $node;
+    $is_front = \Drupal::config('system.site')->get('page.front') === '/node/' . $node->id();
+    $canonical_url = $is_front
+      ? \Drupal\Core\Url::fromRoute('<front>', [], ['language' => $node->language()])
+      : $node->toUrl('canonical', ['language' => $node->language(), 'query' => []]);
+    $canonical = $canonical_url->setAbsolute(FALSE)->toString();
+    return $canonical === $path && $node->isPublished() && $node->access('view', $anonymous);
+  }
+  return $target->access($anonymous);
+}
+
+/**
+ * Implements hook_simple_sitemap_links_alter().
+ */
+function garagem_pesquisa_simple_sitemap_links_alter(array &$links, $sitemap) {
+  foreach ($links as $key => &$link) {
+    if (!_garagem_pesquisa_indexable_url($link['url'], $link['langcode'] ?? NULL)) {
+      unset($links[$key]);
+      continue;
+    }
+    foreach ($link['alternate_urls'] ?? [] as $language => $url) {
+      if (!_garagem_pesquisa_indexable_url($url, $language)) {
+        unset($link['alternate_urls'][$language]);
+      }
+    }
+  }
+}
+
+/**
+ * Implements hook_page_attachments_alter().
+ */
+function garagem_pesquisa_page_attachments_alter(array &$attachments) {
+  // Translation access can change when an entity or its permissions change.
+  $attachments['#cache']['tags'][] = 'node_list';
+  $attachments['#cache']['tags'][] = 'config:user.role.anonymous';
+  $attachments['#cache']['tags'][] = 'path_alias_list';
+  foreach ($attachments['#attached']['html_head_link'] ?? [] as $key => $link) {
+    if (!empty($link[0]['hreflang'])) {
+      $url = preg_replace('~^https?://(?:www\.)?garagens\.pt(?=/|$)~i', 'https://garagens.pt', $link[0]['href']);
+      if (!_garagem_pesquisa_indexable_url($url, $link[0]['hreflang'])) {
+        unset($attachments['#attached']['html_head_link'][$key]);
+      }
+      else {
+        $attachments['#attached']['html_head_link'][$key][0]['href'] = $url;
+      }
+    }
+  }
+  // Metatag emits link tags through html_head rather than html_head_link.
+  foreach ($attachments['#attached']['html_head'] ?? [] as $key => $head) {
+    $attributes = $head[0]['#attributes'] ?? [];
+    if (!empty($attributes['hreflang']) && !empty($attributes['href'])) {
+      $url = preg_replace('~^https?://(?:www\.)?garagens\.pt(?=/|$)~i', 'https://garagens.pt', $attributes['href']);
+      $language = $attributes['hreflang'] === 'x-default' ? NULL : $attributes['hreflang'];
+      if (!_garagem_pesquisa_indexable_url($url, $language)) {
+        unset($attachments['#attached']['html_head'][$key]);
+      }
+      else {
+        $attachments['#attached']['html_head'][$key][0]['#attributes']['href'] = $url;
+      }
     }
   }
 }

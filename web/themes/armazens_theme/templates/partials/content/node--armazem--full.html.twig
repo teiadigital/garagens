@@ -20,6 +20,22 @@
 
   <div{{ content_attributes.addClass('node__content') }}>
 
+    {% if public_summary %}
+      {# Deliberate public field allowlist. Never print the address render array,
+         free-text instructions, owner information or the reservation form. #}
+      <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-4">{{ 'Garagem para alugar em @localidade'|t({'@localidade': public_locality ?: 'Portugal'|t}) }}</h1>
+      {{ content.field_fotos }}
+      <p class="mt-6">{{ 'Consulte as características desta garagem em @localidade.'|t({'@localidade': public_locality ?: 'Portugal'|t}) }}</p>
+      <div class="my-6 space-y-4">
+        {{ content.field_espaco }}
+        {{ content.field_area_individual }}
+        {{ content.field_piso }}
+        {{ content.field_recursos }}
+      </div>
+      <p>{{ 'Inicie sessão para consultar as opções de reserva.'|t }}</p>
+      <a class="inline-block underline mt-4" href="{{ path('user.login', {}, {'query': {'destination': path('entity.node.canonical', {'node': node.id()})}}) }}">{{ 'Entrar para reservar'|t }}</a>
+    {% else %}
+
     {# ── Título ───────────────────────────────────────────────── #}
     <div class="mb-4">
       {% if label %}
@@ -282,5 +298,6 @@
       </div>
     {% endif %}
 
+    {% endif %}
   </div>
 </article>

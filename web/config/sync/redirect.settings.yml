@@ -5,5 +5,5 @@ default_status_code: 301
 passthrough_querystring: true
 warning: false
 ignore_admin_path: false
-access_check: false
+access_check: true
 route_normalizer_enabled: true

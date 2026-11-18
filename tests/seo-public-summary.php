@@ -81,6 +81,10 @@ $container->set('path.validator', new class {
   }
 });
 $public_node = new class {
+  public function bundle() { return 'armazem'; }
+  public function hasField($name) { return TRUE; }
+  public int $state = 3;
+  public function get($name) { return (object) ['value' => $this->state]; }
   public bool $published = TRUE;
   public bool $allowed = TRUE;
   public function id() { return 42; }
@@ -104,6 +108,9 @@ $public_url = 'https://garagens.pt/pt/garagens/public';
 check(_garagem_pesquisa_indexable_url($public_url, 'pt-pt'), 'Published accessible canonical must remain indexable.');
 check(!_garagem_pesquisa_indexable_url($public_url, 'en'), 'Missing translation must not produce hreflang.');
 check(!_garagem_pesquisa_indexable_url('https://garagens.pt/pt/garagens/old', 'pt-pt'), 'Old aliases must not enter sitemap.');
+$public_node->state = 2;
+check(!_garagem_pesquisa_indexable_url($public_url, 'pt-pt'), 'Inactive adverts must not enter sitemap.');
+$public_node->state = 3;
 $public_node->published = FALSE;
 check(!_garagem_pesquisa_indexable_url($public_url, 'pt-pt'), 'Unpublished content must not enter sitemap.');
 $public_node->published = TRUE;

@@ -78,3 +78,36 @@ Páginas por localidade, novos aliases com redirecionamentos, schema de FAQs e
 breadcrumbs requerem inventário dos conteúdos e URLs ativos. Não foram gerados
 conteúdos locais, perguntas, preços, avaliações ou URLs fictícias. Os aliases atuais
 foram preservados. Rever também alt text das fotografias nos conteúdos publicados.
+
+## Revisão de 12 de outubro de 2026
+
+O código passa a responder 410 aos nove prefixos de idiomas descontinuados,
+antes da normalização de domínio. As regras nos dois `.htaccess` encaminham
+`/home`, `/pt/home`, `/pesquisa`, `/pt/pesquisa` e barras finais de páginas `/pt`
+diretamente para HTTPS sem www. Em servidores sem Apache, replicar estas regras.
+O subscriber Drupal também devolve 410 aos idiomas antigos e 404 a URLs numéricos
+`node` sem alias português. Aliases existentes continuam sujeitos ao acesso normal.
+Não foram apagadas traduções nem configurações linguísticas com dependências.
+
+A atualização 10003 exclui outros idiomas da geração do sitemap e ativa os anúncios.
+O filtro verifica publicação, estado ativo (3), canonical e acesso anónimo.
+O gerador de entidades do Simple Sitemap mantém a gestão de lastmod.
+A listagem inclui um índice HTML visível de todos os anúncios públicos com alias,
+inclusive os que não têm coordenadas ou estão para além dos primeiros 12 cartões.
+Títulos e descrições distinguem anúncios pela localidade e referência.
+O texto livre continua protegido, pois pode conter moradas e contactos; criar um
+campo editorial de descrição pública se for necessário publicar esse conteúdo.
+
+Executar os comandos de atualização, limpeza de cache e regeneração acima.
+Validar em produção os anúncios pt26080002 a pt26080013: existência, publicação,
+estado 3, acesso anónimo, alias português, presença no sitemap e no índice HTML.
+Verificar `/es/armazens/pesquisar`, `/nl` e descendentes em HTTP/HTTPS e www:
+410 direto. Verificar `/home`, `/pt/home`, `/pesquisa` e `/pt/`: 301 direto.
+Verificar `/pt/node/ID` com e sem alias e o canonical final. O encaminhamento de
+URLs node que também mudam de domínio pode ainda envolver o servidor e o Drupal;
+para garantir um único salto nesses casos, exportar os aliases reais para a CDN.
+Não é possível construir esse mapa sem a base de dados de produção.
+
+Os números do Search Console no relatório são históricos, não medições atuais.
+A publicação, a regeneração efetiva do sitemap e as validações do Search Console
+continuam pendentes no ambiente de produção. Reavaliar aos 7 e 14 dias.

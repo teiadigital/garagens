@@ -1,0 +1,5 @@
+services:
+  garagem_pesquisa.legacy_seo:
+    class: Drupal\garagem_pesquisa\EventSubscriber\LegacySeoSubscriber
+    tags:
+      - { name: event_subscriber }

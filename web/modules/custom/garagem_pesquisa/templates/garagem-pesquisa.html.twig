@@ -195,5 +195,15 @@
       </div>
     </div>
 
+    {% if directory %}
+      <nav class="mt-8" aria-label="{{ 'Todos os anúncios de garagens'|t }}">
+        <h2 class="text-xl font-bold mb-4">{{ 'Todos os anúncios de garagens'|t }}</h2>
+        <ul>
+          {% for advert in directory %}
+            <li><a href="{{ advert.url }}">{{ advert.title }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    {% endif %}
   </div>
 </div>

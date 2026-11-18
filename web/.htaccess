@@ -60,6 +60,18 @@ AddEncoding gzip svgz
 <IfModule mod_rewrite.c>
   RewriteEngine on
 
+  # Retired languages must terminate before host normalization or Drupal.
+  RewriteRule ^(?:en|es|fr|de|nl|sv|fi|ja|zh)(?:/|$) - [G,L,NC]
+
+  # Normalize legacy public paths and origin together, in a single hop.
+  RewriteCond %{HTTP_HOST} ^(?:www\.)?garagens\.pt(?::[0-9]+)?$ [NC]
+  RewriteRule ^(?:pt/)?home/*$ https://garagens.pt/pt [R=301,L,NE]
+  RewriteCond %{HTTP_HOST} ^(?:www\.)?garagens\.pt(?::[0-9]+)?$ [NC]
+  RewriteRule ^(?:pt/)?pesquisa/*$ https://garagens.pt/pt/garagens [R=301,L,NE]
+  RewriteCond %{HTTP_HOST} ^(?:www\.)?garagens\.pt(?::[0-9]+)?$ [NC]
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(pt(?:/.*[^/])?)/+$ https://garagens.pt/$1 [R=301,L,NE]
+
   # Canonical production host. Keep local and staging hosts unchanged.
   RewriteCond %{HTTP_HOST} ^www\.garagens\.pt(?::[0-9]+)?$ [NC]
   RewriteRule ^ https://garagens.pt%{REQUEST_URI} [R=301,L,NE]

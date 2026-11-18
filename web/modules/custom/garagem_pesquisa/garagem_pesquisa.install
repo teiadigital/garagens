@@ -63,3 +63,22 @@ function garagem_pesquisa_update_10002() {
   }
   return t('Public summaries enabled. Rebuild node access and caches, regenerate the sitemap, then validate published details in Search Console.');
 }
+
+/** Limit sitemap generation to Portuguese public content. */
+function garagem_pesquisa_update_10003() {
+  if (\Drupal::moduleHandler()->moduleExists('simple_sitemap')) {
+    $excluded = [];
+    foreach (\Drupal::languageManager()->getLanguages() as $code => $language) {
+      if (!in_array($code, ['pt', 'pt-pt'], TRUE)) {
+        $excluded[$code] = $code;
+      }
+    }
+    \Drupal::configFactory()->getEditable('simple_sitemap.settings')
+      ->set('base_url', 'https://garagens.pt')
+      ->set('excluded_languages', $excluded)
+      ->set('disable_language_hreflang', TRUE)->save();
+    \Drupal::configFactory()->getEditable('simple_sitemap.bundle_settings.default.node.armazem')
+      ->set('index', TRUE)->save();
+  }
+  return t('Portuguese sitemap configured. Rebuild caches and regenerate the sitemap.');
+}

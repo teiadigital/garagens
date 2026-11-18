@@ -12,6 +12,7 @@ function garagem_pesquisa_theme($existing, $type, $theme, $path) {
         'heading' => NULL,
         'intro' => NULL,
         'results' => [],
+        'directory' => [],
         'total' => 0,
         'has_results' => FALSE,
         'show_map' => FALSE,
@@ -91,8 +92,8 @@ function garagem_pesquisa_metatags_alter(array &$metatags, array &$context) {
     $locality = $node->hasField('field_localidade') && !$node->get('field_localidade')->isEmpty()
       ? trim((string) $node->get('field_localidade')->first()->locality) : '';
     $place = $locality ?: (string) t('Portugal');
-    $metatags['title'] = (string) t('Garagem para Alugar em @localidade | Garagens.pt', ['@localidade' => $place]);
-    $metatags['description'] = (string) t('Garagem em @localidade para alugar. Consulte características, períodos de aluguer, disponibilidade e preço na Garagens.pt.', ['@localidade' => $place]);
+    $metatags['title'] = (string) t('Garagem para Alugar em @localidade — @ref | Garagens.pt', ['@localidade' => $place, '@ref' => $node->label()]);
+    $metatags['description'] = (string) t('Garagem @ref em @localidade para alugar. Consulte características, períodos de aluguer, disponibilidade e preço na Garagens.pt.', ['@localidade' => $place, '@ref' => $node->label()]);
   }
   // Normalize only our production origins, including token-based global tags.
   foreach (['canonical_url', 'og_url', 'og_image', 'twitter_cards_image'] as $key) {
@@ -129,6 +130,9 @@ function garagem_pesquisa_node_view(array &$build, \Drupal\Core\Entity\EntityInt
  * Check sitemap/hreflang targets against local routes and anonymous access.
  */
 function _garagem_pesquisa_indexable_url(string $url, ?string $langcode = NULL): bool {
+  if ($langcode !== NULL && !in_array(strtolower($langcode), ['pt', 'pt-pt'], TRUE)) {
+    return FALSE;
+  }
   $parts = parse_url($url);
   if (!$parts || !empty($parts['query']) || !empty($parts['fragment'])
     || (!empty($parts['host']) && strtolower($parts['host']) !== 'garagens.pt')
@@ -136,7 +140,7 @@ function _garagem_pesquisa_indexable_url(string $url, ?string $langcode = NULL):
     return FALSE;
   }
   $path = $parts['path'] ?? '/';
-  if (preg_match('~/node/\d+(?:/|$)~', $path)) {
+  if (preg_match('~^/(?:en|es|fr|de|nl|sv|fi|ja|zh)(?:/|$)~i', $path) || preg_match('~/node/\d+(?:/|$)~', $path)) {
     return FALSE;
   }
   $target = \Drupal::service('path.validator')->getUrlIfValidWithoutAccessCheck($path);
@@ -150,6 +154,9 @@ function _garagem_pesquisa_indexable_url(string $url, ?string $langcode = NULL):
       return FALSE;
     }
     $node = $langcode ? $node->getTranslation($langcode) : $node;
+    if ($node->bundle() === 'armazem' && (!$node->hasField('field_estado') || (int) $node->get('field_estado')->value !== 3)) {
+      return FALSE;
+    }
     $is_front = \Drupal::config('system.site')->get('page.front') === '/node/' . $node->id();
     $canonical_url = $is_front
       ? \Drupal\Core\Url::fromRoute('<front>', [], ['language' => $node->language()])

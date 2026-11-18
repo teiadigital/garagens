@@ -49,6 +49,7 @@ class PesquisaController extends ControllerBase {
       '#heading' => $heading,
       '#intro' => $intro,
       '#results' => $page_results,
+      '#directory' => $this->publicDirectory(),
       '#total' => count($all_results),
       '#has_results' => !empty($page_results),
       '#show_map' => $should_show_map,
@@ -90,6 +91,27 @@ class PesquisaController extends ControllerBase {
       ],
       '#cache' => ['max-age' => 0],
     ];
+  }
+
+  /** All public canonical adverts, including those without map coordinates. */
+  private function publicDirectory(): array {
+    $storage = $this->entityTypeManager()->getStorage('node');
+    $ids = $storage->getQuery()->condition('type', 'armazem')
+      ->condition('status', 1)->condition('field_estado', 3)
+      ->accessCheck(TRUE)->sort('nid')->execute();
+    $directory = [];
+    foreach ($storage->loadMultiple($ids) as $node) {
+      $url = $node->toUrl()->setAbsolute(FALSE)->toString();
+      if (!_garagem_pesquisa_indexable_url('https://garagens.pt' . $url)) {
+        continue;
+      }
+      $locality = $node->get('field_localidade')->isEmpty() ? 'Portugal'
+        : ($node->get('field_localidade')->first()->locality ?: 'Portugal');
+      $directory[] = ['url' => $url, 'title' => $this->t('Garagem em @place — @ref', [
+        '@place' => $locality, '@ref' => $node->label(),
+      ])];
+    }
+    return $directory;
   }
 
   public function ajax(Request $request): JsonResponse {

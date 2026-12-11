@@ -75,11 +75,28 @@ $container->set('path.validator', new class {
     return match ($path) {
       '/pt/entrar', '/en/login' => Url::fromRoute('user.login'),
       '/pt/conta' => Url::fromRoute('entity.user.canonical', ['user' => 7]),
+      '/pt/garagens', '/garagens', '/pt/garagens/' => Url::fromRoute('garagem_pesquisa.list'),
+      '/pt/pesquisa/ajax' => Url::fromRoute('garagem_pesquisa.ajax'),
+      '/pt/search/node' => Url::fromRoute('search.view_node_search'),
       '/pt/garagens/public', '/pt/garagens/old' => Url::fromRoute('entity.node.canonical', ['node' => 42]),
       default => FALSE,
     };
   }
 });
+$container->set('url_generator', new class {
+  public function generateFromRoute($name, $parameters, $options, $metadata) {
+    return '/pt/garagens';
+  }
+});
+$container->set('access_manager', new class {
+  public function checkNamedRoute($name, $parameters, $account, $return_as_object) {
+    return $account->isAnonymous();
+  }
+});
+check(_garagem_pesquisa_indexable_url('https://garagens.pt/pt/garagens'), 'Canonical public listing must remain indexable.');
+foreach (['/garagens', '/pt/garagens/', '/pt/pesquisa/ajax', '/pt/search/node'] as $path) {
+  check(!_garagem_pesquisa_indexable_url('https://garagens.pt' . $path), 'Redirecting paths and internal search must stay out of sitemap: ' . $path);
+}
 $public_node = new class {
   public function bundle() { return 'armazem'; }
   public function hasField($name) { return TRUE; }

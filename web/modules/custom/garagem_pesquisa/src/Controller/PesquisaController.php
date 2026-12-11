@@ -32,6 +32,7 @@ class PesquisaController extends ControllerBase {
     $filters = $this->buildFilters($request, $tipos);
     $all_results = $this->searchResults($filters);
     $page_results = array_slice($all_results, 0, self::PAGE_LIMIT);
+    $directory = $this->publicDirectory();
     $has_geolocation = $filters['lat'] !== NULL && $filters['lng'] !== NULL;
     $has_bbox = $this->hasBbox($filters);
     $should_show_map = TRUE;
@@ -49,7 +50,7 @@ class PesquisaController extends ControllerBase {
       '#heading' => $heading,
       '#intro' => $intro,
       '#results' => $page_results,
-      '#directory' => $this->publicDirectory(),
+      '#directory' => $directory,
       '#total' => count($all_results),
       '#has_results' => !empty($page_results),
       '#show_map' => $should_show_map,
@@ -68,7 +69,7 @@ class PesquisaController extends ControllerBase {
       '#attached' => [
         'library' => ['garagem_pesquisa/pesquisa'],
         // Drupal merges head elements by key; use Metatag's robots key.
-        'html_head' => empty($all_results) ? [[
+        'html_head' => empty($all_results) && empty($directory) ? [[
           ['#tag' => 'meta', '#attributes' => ['name' => 'robots', 'content' => 'noindex, follow']],
           'robots',
         ]] : [],

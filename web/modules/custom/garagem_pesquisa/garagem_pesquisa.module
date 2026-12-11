@@ -107,7 +107,9 @@ function garagem_pesquisa_metatags_alter(array &$metatags, array &$context) {
  * Functional routes must not be indexed, regardless of their translated alias.
  */
 function _garagem_pesquisa_functional_route(string $route): bool {
-  return str_starts_with($route, 'user.')
+  return $route === 'garagem_pesquisa.ajax'
+    || str_starts_with($route, 'search.')
+    || str_starts_with($route, 'user.')
     || str_starts_with($route, 'entity.user.')
     || str_starts_with($route, 'garagem_reservas.')
     || str_starts_with($route, 'management_armazens.')
@@ -164,7 +166,15 @@ function _garagem_pesquisa_indexable_url(string $url, ?string $langcode = NULL):
     $canonical = $canonical_url->setAbsolute(FALSE)->toString();
     return $canonical === $path && $node->isPublished() && $node->access('view', $anonymous);
   }
-  return $target->access($anonymous);
+  // Routable aliases and unprefixed URLs can still redirect. Keep only the
+  // generated final path, just as for node URLs above.
+  $options = ['query' => []];
+  if ($langcode) {
+    $options['language'] = \Drupal::languageManager()->getLanguage($langcode);
+  }
+  $canonical = \Drupal\Core\Url::fromRoute($target->getRouteName(), $target->getRouteParameters(), $options)
+    ->setAbsolute(FALSE)->toString();
+  return $canonical === $path && $target->access($anonymous);
 }
 
 /**

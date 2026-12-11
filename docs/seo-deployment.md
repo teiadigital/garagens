@@ -1,5 +1,8 @@
 # Aplicação das correções SEO
 
+Para esta revisão, seguir também os [passos específicos para Hostinger](hostinger-seo.md),
+incluindo a correção da cadeia HTTP/www observada em produção.
+
 As alterações no repositório não modificam a base de dados ou a CDN de produção.
 O relatório de 26/09/2026 identificou HTTP 403 nos anúncios. Foi encontrado um
 bloqueio explícito em `armazens_theme_preprocess_node()`: lançava uma exceção 403
@@ -23,8 +26,8 @@ vendor/bin/drush --uri=https://garagens.pt php:eval '\Drupal::service("simple_si
 
 A atualização `garagem_pesquisa_update_10002` reaplica as permissões públicas e
 ativa a normalização de rotas do módulo Redirect com verificação de acesso.
-O módulo trata o 301 de `/node/*` para o alias existente. URLs sem alias recebem
-noindex. Login e áreas funcionais recebem noindex, follow independentemente do idioma.
+O módulo trata o 301 de `/node/*` para o alias existente. URLs numéricos sem alias
+recebem 404. Login e áreas funcionais recebem noindex, follow independentemente do idioma.
 Sitemap e hreflang filtram URLs técnicas, parâmetros, rotas inexistentes e conteúdo
 sem acesso anónimo. As traduções de anúncios têm de estar publicadas e usar o alias
 canónico correspondente. Evitar uma importação integral: existem duas exportações distintas,
@@ -43,7 +46,7 @@ caminho e parâmetros. Preservar `.htaccess` e `robots.txt` em atualizações do
 - Confirmar um title, uma description e um H1 nas páginas públicas.
 - Confirmar canonical com alias e idioma da página, sem www.
 - Confirmar o mesmo canonical limpo no anúncio com `?tipo=mes`.
-- Confirmar 301 de `/pt/node/ID` para o alias público e noindex se não existir alias.
+- Confirmar 301 de `/pt/node/ID` para o alias público e 404 se não existir alias.
 - Confirmar login/conta fora do sitemap e das relações hreflang.
 - Confirmar noindex, follow nas pesquisas filtradas e listagens vazias.
 - Confirmar `/pt/garagens` no sitemap e ausência de anúncios privados.
